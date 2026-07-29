@@ -2,8 +2,13 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
     <title>Коммерческое предложение — Анна Павлова</title>
+ 
+    <!-- Подключаем библиотеки для генерации PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+ 
     <style>
         /* ===== RESET & BASE ===== */
         *,
@@ -132,6 +137,29 @@
             color: #ffffff;
         }
  
+        /* ===== NEW: Header with brand and PDF button ===== */
+        .pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .pdf-brand {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #0f2b4a;
+            letter-spacing: 0.01em;
+        }
+        .pdf-brand span {
+            color: #d4a017;
+        }
+        .pdf-header .status {
+            font-size: 0.8rem;
+            color: #5b6f84;
+            margin-top: 4px;
+            display: block;
+        }
+ 
         /* ===== HERO ===== */
         .hero {
             display: flex;
@@ -185,7 +213,7 @@
             min-width: 160px;
         }
  
-        /* ===== УВЕЛИЧЕННЫЙ АВАТАР ===== */
+        /* ===== АВАТАР ===== */
         .hero-avatar {
             flex: 0 0 180px;
             width: 180px;
@@ -199,12 +227,29 @@
             border: 4px solid #d4a017;
             box-shadow: 0 8px 24px rgba(15, 43, 74, 0.12);
             transition: box-shadow 0.3s;
+            position: relative;
         }
         .hero-avatar img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
+        }
+        .hero-avatar .fallback {
+            display: none;
+            font-size: 3rem;
+            font-weight: 600;
+            color: #0f2b4a;
+            background: #d4a017;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        .hero-avatar img.error + .fallback,
+        .hero-avatar img:not([src]) + .fallback {
+            display: flex;
         }
  
         /* ===== SECTIONS ===== */
@@ -288,6 +333,7 @@
         /* ===== SCREENSHOT WRAPPER ===== */
         .screenshot-item {
             transition: transform 0.2s;
+            position: relative;
         }
         .screenshot-item img {
             width: 100%;
@@ -296,6 +342,8 @@
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
             transition: transform 0.2s, box-shadow 0.2s;
             border: 2px solid #eef2f7;
+            background: #f7f9fc;
+            min-height: 100px;
         }
         .screenshot-item img:hover {
             transform: scale(1.01);
@@ -308,6 +356,20 @@
             font-size: 0.9rem;
             margin-top: 8px;
             font-weight: 500;
+        }
+        .screenshot-item .screenshot-fallback {
+            display: none;
+            width: 100%;
+            border-radius: 16px;
+            background: #e9edf3;
+            padding: 40px 20px;
+            text-align: center;
+            color: #5b6f84;
+            border: 2px dashed #c9d5e3;
+        }
+        .screenshot-item img.error + .screenshot-fallback,
+        .screenshot-item img:not([src]) + .screenshot-fallback {
+            display: block;
         }
  
         /* ===== KEYWORDS ===== */
@@ -446,7 +508,7 @@
             border-bottom-color: #d4a017;
             color: #d4a017;
         }
-        /* Новая строка для агентства – занимает всю ширину */
+        /* Строка с агентством - отдельно, на новой строке */
         .agency-row {
             flex-basis: 100%;
             margin-top: 12px;
@@ -492,12 +554,6 @@
         }
         .footer a:hover {
             color: #d4a017;
-        }
- 
-        /* ===== PDF BUTTON ===== */
-        .pdf-wrapper {
-            text-align: right;
-            margin-bottom: 12px;
         }
  
         /* ===== RESPONSIVE ===== */
@@ -598,14 +654,23 @@
                 flex-direction: column;
                 text-align: center;
             }
-            .pdf-wrapper {
+ 
+            /* ===== Мобильная версия шапки ===== */
+            .pdf-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            .pdf-brand {
                 text-align: center;
-                margin-top: 4px;
+                font-size: 1rem;
             }
             .btn-pdf {
                 width: 100%;
                 justify-content: center;
             }
+ 
             .screenshot-grid {
                 flex-direction: column !important;
             }
@@ -615,12 +680,19 @@
             .screenshot-grid .half-width {
                 flex: 1 1 100% !important;
             }
+            .screenshot-item .screenshot-fallback {
+                padding: 20px 10px;
+                font-size: 0.9rem;
+            }
+            .hero-avatar .fallback {
+                font-size: 2rem;
+            }
         }
  
         @media print {
             .btn,
             .btn-pdf,
-            .pdf-wrapper {
+            .pdf-header {
                 display: none !important;
             }
             body {
@@ -655,9 +727,11 @@
  
     <div class="container" id="proposal">
  
-        <!-- ===== PDF DOWNLOAD BUTTON ===== -->
-        <div class="pdf-wrapper">
-            <button class="btn btn-pdf" onclick="window.print()">⬇ Скачать PDF</button>
+        <!-- ===== НОВАЯ ШАПКА: текст слева, кнопка справа (на десктопе) ===== -->
+        <div class="pdf-header">
+            <div class="pdf-brand">🏢 Камерное агентство <span>Akovi</span></div>
+            <button class="btn btn-pdf" id="pdfBtn">⬇ Скачать PDF</button>
+            <span class="status" id="pdfStatus"></span>
         </div>
  
         <!-- ===== HERO ===== -->
@@ -676,7 +750,14 @@
                 </div>
             </div>
             <div class="hero-avatar">
-                <img src="https://downloader.disk.yandex.ru/preview/c911dc6f899d6a498f85aeb0d5687ad2702ff6280495b64fbdcd7cbb69db5772/6a68b90c/kcUvJyOvHK4XRqLYDZwwEdg3BrsaIaF9Vhk6OOySQgLxqTxApY1Szhwjy2LxxQrkU8vsuUCgtRFtJ_E5zgHe3Q%3D%3D?uid=0&filename=2026-07-28_16-15-01.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v3&is_direct_zip_experiment=1&size=2048x2048" alt="Анна Павлова" />
+                <!-- 
+                    ⚠️ ЗАМЕНИТЕ src НА ПУТЬ К ВАШЕМУ ФОТО.
+                    Для корректной работы на мобильных устройствах используйте ПОЛНЫЙ URL (например, https://ваш-сайт/avatar.jpg)
+                    или разместите файл в той же папке, что и index.html, и укажите просто имя файла (avatar.jpg).
+                -->
+                <img src="avatar.png" alt="Анна Павлова" 
+                     onerror="this.onerror=null; this.classList.add('error'); this.src='';" />
+                <div class="fallback">АП</div>
             </div>
         </header>
  
@@ -772,18 +853,40 @@
  
                         <!-- Второй скриншот (РСЯ) – на всю ширину -->
                         <div class="screenshot-item full-width" style="flex: 1 1 100%;">
-                            <img src="https://downloader.disk.yandex.ru/preview/14431f5cc5c92dccc88932621bf548fa982f2dda54d280e508e07df2cd2c5cca/6a68ba24/AExLOWnSbPLjN6sAWcKfk8LJHQFxFtPV_Tl_2eEQp-YQqxeypk7N-YAy1a_y3Gy5gV0YpBvbqK8_DUfi653Z0Q%3D%3D?uid=0&filename=2026-07-28_15-53-33.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v3&is_direct_zip_experiment=1&size=2048x2048" alt="Пример объявления в РСЯ" />
+                            <!-- 
+                                ⚠️ ЗАМЕНИТЕ src НА ПУТЬ К ВАШЕМУ СКРИНШОТУ.
+                                Рекомендуется использовать ПОЛНЫЙ URL (https://...), чтобы изображение гарантированно загружалось.
+                            -->
+                            <img src="screen_rsy.png" alt="Пример объявления в РСЯ" 
+                                 onerror="this.onerror=null; this.classList.add('error'); this.src='';" />
+                            <div class="screenshot-fallback">
+                                <div style="font-size:2rem; margin-bottom:8px;">🖥</div>
+                                <div style="font-weight:600; color:#0f2b4a;">Рекламная сеть Яндекса (РСЯ)</div>
+                                <div style="font-size:0.85rem; margin-top:4px;">(замените этот блок на реальный скриншот)</div>
+                            </div>
                             <div class="caption">🖥 Рекламная сеть Яндекса (РСЯ)</div>
                         </div>
  
                         <!-- Первый и третий – по 50% -->
                         <div class="screenshot-item half-width" style="flex: 1 1 calc(50% - 10px);">
-                            <img src="https://downloader.disk.yandex.ru/preview/ea80a31f73ef043f6e192e318e149c20852228459b2450cac262a43d0011a506/6a68b9b9/WKdcBzHjEzItgvLjy49FPMLJHQFxFtPV_Tl_2eEQp-Zcq_YH6rNJEGjV9PkXnNjfQEt2JC3C5Kzf5VDK_zHSRw%3D%3D?uid=0&filename=2026-07-28_15-49-34.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v3&is_direct_zip_experiment=1&size=2048x2048" alt="Пример объявления в поиске" />
+                            <img src="screen_poisk.png" alt="Пример объявления в поиске" 
+                                 onerror="this.onerror=null; this.classList.add('error'); this.src='';" />
+                            <div class="screenshot-fallback">
+                                <div style="font-size:2rem; margin-bottom:8px;">📌</div>
+                                <div style="font-weight:600; color:#0f2b4a;">Поисковая выдача</div>
+                                <div style="font-size:0.85rem; margin-top:4px;">(замените на скриншот)</div>
+                            </div>
                             <div class="caption">📌 Пример объявления в поисковой выдаче</div>
                         </div>
  
                         <div class="screenshot-item half-width" style="flex: 1 1 calc(50% - 10px);">
-                            <img src="https://downloader.disk.yandex.ru/preview/627fdcc256ef66ab470d6321dd95ccef989f9ec3f392aec74d115594a01b335e/6a68ba68/oZGzi3aFq9FgR9XkZEpRN8LJHQFxFtPV_Tl_2eEQp-a9j6_GVueJJchCWY2kWw2RW8ypWxM_C3bzm24obtuFhQ%3D%3D?uid=0&filename=2026-07-28_15-52-19.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v3&is_direct_zip_experiment=1&size=2048x2048" alt="Пример выдачи по запросу" />
+                            <img src="screen_vid_poisk.png" alt="Пример выдачи по запросу" 
+                                 onerror="this.onerror=null; this.classList.add('error'); this.src='';" />
+                            <div class="screenshot-fallback">
+                                <div style="font-size:2rem; margin-bottom:8px;">🔍</div>
+                                <div style="font-weight:600; color:#0f2b4a;">Выдача по запросу</div>
+                                <div style="font-size:0.85rem; margin-top:4px;">(замените на скриншот)</div>
+                            </div>
                             <div class="caption">🔍 Выдача по запросу «купить квартиру»</div>
                         </div>
  
@@ -829,8 +932,9 @@
                     <h2>Анализ спроса на услугу за предыдущий месяц</h2>
                     <span class="line"></span>
                 </div>
-                <img src="https://downloader.disk.yandex.ru/preview/fdb9cc2e03190f959939b3ac8bb29ec0c94da3b9c70d746ce50bb2f9ba03145b/6a68baa0/Mmdnb6T6rbY3q_p-4NrGOwWHBRD-yZm10Xa2iPz0VqR4az3BsFUKCTRV6XKrxDMuQ0HdPSXrdmzMcOKg7W0Pig%3D%3D?uid=0&filename=2026-07-28_16-40-55.png&disposition=inline&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&tknv=v3&is_direct_zip_experiment=1&size=2048x2048" alt="Анализ спроса"
-                    style="width:100%; border-radius:16px; display:block; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 2px solid #eef2f7;">
+                <img src="analiz.png" alt="Анализ спроса"
+                     style="width:100%; border-radius:16px; display:block; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 2px solid #eef2f7; background:#f7f9fc; min-height:120px;"
+                     onerror="this.onerror=null; this.style.display='none'; this.parentNode.innerHTML += '<div style=\'width:100%; border-radius:16px; background:#e9edf3; padding:40px 20px; text-align:center; color:#5b6f84; border:2px dashed #c9d5e3;\'>📊 Анализ спроса (замените на скриншот)</div>';" />
             </section>
  
             <!-- ===== БЛОК 6: КЛЮЧЕВЫЕ ФРАЗЫ ===== -->
@@ -903,7 +1007,7 @@
                 </div>
             </section>
  
-            <!-- ===== БЛОК 9: СТОИМОСТЬ (ОБНОВЛЁННЫЙ) ===== -->
+            <!-- ===== БЛОК 9: СТОИМОСТЬ ===== -->
             <section id="pricing">
                 <div class="section-title">
                     <h2>Стоимость работ</h2>
@@ -994,8 +1098,7 @@
                     <p style="font-size:1.05rem; margin-bottom:0;">
                         Более 5 лет в интернет-маркетинге. Специализируюсь на настройке контекстной рекламы
                         в Яндекс.Директ и Google Ads, а также на внедрении веб-аналитики для прозрачного
-                        управления рекламным бюджетом. Помогаю бизнесу привлекать целевых клиентов,
-                        снижать стоимость лида и увеличивать ROI.
+                        управления рекламным бюджетом.
                     </p>
                 </div>
             </section>
@@ -1019,7 +1122,7 @@
                 </div>
             </section>
  
-            <!-- ===== КОНТАКТЫ ===== -->
+            <!-- ===== КОНТАКТЫ (С ДОБАВЛЕНИЕМ АГЕНТСТВА) ===== -->
             <section id="contacts">
                 <div class="section-title">
                     <h2>Контакты</h2>
@@ -1043,7 +1146,7 @@
                             <span class="emoji">🌐</span>
                             <a href="https://max.ru/id381112224360_biz" target="_blank" rel="noopener">MAX</a>
                         </div>
-                        <!-- Новая строка для Камерного агентства AKOVI -->
+                        <!-- Новая строка для агентства AKOVI -->
                         <div class="agency-row">
                             <div class="contact-item">
                                 <span class="emoji">🏢</span>
@@ -1069,6 +1172,90 @@
  
     </div>
  
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const pdfBtn = document.getElementById('pdfBtn');
+            const status = document.getElementById('pdfStatus');
+ 
+            pdfBtn.addEventListener('click', function() {
+                status.textContent = '⏳ Генерация PDF...';
+                pdfBtn.disabled = true;
+ 
+                const images = document.querySelectorAll('img');
+                let loadedCount = 0;
+                const totalImages = images.length;
+ 
+                if (totalImages === 0) {
+                    generatePDF();
+                    return;
+                }
+ 
+                images.forEach(img => {
+                    if (img.complete && img.naturalHeight !== 0) {
+                        loadedCount++;
+                        if (loadedCount === totalImages) generatePDF();
+                    } else {
+                        img.addEventListener('load', function() {
+                            loadedCount++;
+                            if (loadedCount === totalImages) generatePDF();
+                        });
+                        img.addEventListener('error', function() {
+                            loadedCount++;
+                            if (loadedCount === totalImages) generatePDF();
+                        });
+                    }
+                });
+ 
+                setTimeout(() => {
+                    if (loadedCount < totalImages) {
+                        generatePDF();
+                    }
+                }, 5000);
+            });
+ 
+            function generatePDF() {
+                const element = document.getElementById('proposal');
+                const btn = document.getElementById('pdfBtn');
+                const status = document.getElementById('pdfStatus');
+ 
+                html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    logging: false,
+                    width: element.scrollWidth,
+                    height: element.scrollHeight,
+                    windowWidth: element.scrollWidth,
+                    windowHeight: element.scrollHeight
+                }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'px',
+                        format: [canvas.width, canvas.height],
+                        hotfixes: ['px_scaling']
+                    });
+ 
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+ 
+                    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+                    pdf.save('Kommercheskoe_predlozhenie_Anna_Pavlova.pdf');
+ 
+                    status.textContent = '✅ PDF успешно скачан!';
+                    btn.disabled = false;
+                    setTimeout(() => { status.textContent = ''; }, 5000);
+                }).catch(err => {
+                    console.error('Ошибка генерации PDF:', err);
+                    status.textContent = '❌ Ошибка, попробуйте снова или используйте печать.';
+                    btn.disabled = false;
+                });
+            }
+        });
+    </script>
+ 
 </body>
 </html>
+
 
